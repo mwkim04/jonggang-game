@@ -59,7 +59,7 @@
     predict(x) { return this.forward(x).probs; }
 
     // 실제로 고른 칸(y)을 보고 가중치를 고친다: 순전파 → 손실 → 역전파 → Adam
-    learn(x, y, steps = 24, batch = 12) {
+    learn(x, y, steps = 12, batch = 12) {
       this.samples.push({ x, y });
       if (this.samples.length > MEMORY) this.samples.shift();
       const n = this.samples.length, g = new Float64Array(SIZE), p = this.p;
@@ -70,7 +70,8 @@
           const span = b % 2 ? Math.min(20, n) : n;
           const d = this.samples[n - 1 - Math.floor(this.random() * span)];
           const { h, probs } = this.forward(d.x);
-          const err = probs.map((q, k) => (q - (k === d.y ? 1 : 0)) / batch);
+          // 정답을 1이 아니라 0.9로 두면(라벨 스무딩) 적은 데이터로 100% 확신하는 일이 준다
+          const err = probs.map((q, k) => (q - (k === d.y ? 0.9 : 0.05)) / batch);
           for (let k = 0; k < OUT; k++) {
             g[B2 + k] += err[k];
             for (let j = 0; j < HID; j++) g[W2 + k * HID + j] += err[k] * h[j];
@@ -86,10 +87,10 @@
         this.t++;
         const c1 = 1 - Math.pow(0.9, this.t), c2 = 1 - Math.pow(0.999, this.t);
         for (let i = 0; i < SIZE; i++) {
-          const gi = g[i] + 0.002 * p[i];          // L2 규제: 과적합 줄이기
+          const gi = g[i] + 0.03 * p[i];          // L2 규제: 과적합과 지나친 확신 줄이기
           this.m[i] = 0.9 * this.m[i] + 0.1 * gi;
           this.v[i] = 0.999 * this.v[i] + 0.001 * gi * gi;
-          p[i] -= 0.012 * (this.m[i] / c1) / (Math.sqrt(this.v[i] / c2) + 1e-8);
+          p[i] -= 0.004 * (this.m[i] / c1) / (Math.sqrt(this.v[i] / c2) + 1e-8);
         }
       }
     }

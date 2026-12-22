@@ -43,6 +43,11 @@
   .bars div i { position:absolute; inset:auto 0 0; background:var(--red); opacity:.85; height:33%; transition:height .15s; }
   .bars div span { position:absolute; inset:0; display:grid; place-items:center; font-weight:800; font-size:13px; font-variant-numeric:tabular-nums; }
   .bars div.you { outline:3px solid var(--teal); outline-offset:-3px; }
+  #combo { display:inline-block; margin-top:4px; padding:2px 10px; background:var(--teal); color:#fff; border:3px solid var(--ink); border-radius:8px; font:400 18px/1.3 var(--title); } #combo[hidden] { display:none; }
+  #quiz { position:absolute; left:50%; top:78px; transform:translateX(-50%); width:min(92vw,520px); padding:10px 16px 12px; background:#fff; border:4px solid var(--ink); border-radius:12px; text-align:center; font-size:14px; } #quiz[hidden] { display:none; } #quiz b { color:var(--red); } #question { font:400 25px/1.3 var(--title); margin:2px 0 4px; }
+  #curve[hidden] { display:none; } #curve svg { display:block; width:100%; height:92px; touch-action:pan-y; } #curve p { font-size:13.5px; font-variant-numeric:tabular-nums; }
+  button.second { background:#fff; color:var(--ink); border:3px solid var(--ink); font-size:16px; padding:10px; } button.second:hover { background:#e4eef3; } button[hidden] { display:none; }
+  .row { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:10px; }
   #flash { position:absolute; inset:0; background:var(--red); opacity:0; transition:opacity .35s; }
   #hudButtons { position:fixed; right:16px; bottom:max(16px, env(safe-area-inset-bottom)); display:flex; gap:8px; }
   #hudButtons[hidden] { display:none; }
@@ -73,7 +78,7 @@
   .meter { display:grid; grid-template-columns:104px 1fr 44px; gap:8px; align-items:center; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
   .meter div { height:14px; background:#e4eef3; border-radius:3px; overflow:hidden; } .meter i { display:block; height:100%; background:var(--red); }
   .meter.base i { background:#8ba1b2; } .meter span:last-child { text-align:right; }
-  @media (max-width:520px), (max-height:600px) { h1 { font-size:42px; } .sheet { padding:18px; gap:11px; } p, li { font-size:15px; } #ai { width:176px; } #week { font-size:22px; } #score { font-size:20px; } #pop { font-size:30px; } #boss { top:96px; width:70vw; font-size:17px; } .fight #say { top:158px; } .items { font-size:12.5px; } }
+  @media (max-width:520px), (max-height:600px) { h1 { font-size:42px; } .sheet { padding:18px; gap:11px; } p, li { font-size:15px; } #ai { width:176px; } #week { font-size:22px; } #score { font-size:20px; } #pop { font-size:30px; } #boss { top:96px; width:70vw; font-size:17px; } .fight #say { top:158px; } .items { font-size:12.5px; } #quiz { top:92px; } #question { font-size:21px; } }
 </style>
 </head>
 <body>
@@ -82,10 +87,11 @@
 <div id="hud" hidden>
   <div id="flash"></div>
   <div class="top">
-    <div><div id="week">1주차</div><div id="score">0점</div></div>
+    <div><div id="week">1주차</div><div id="score">0점</div><div id="combo" hidden></div></div>
     <div class="right"><div id="mental"><i></i><i></i><i></i></div>멘탈<div id="have"><span id="haveCoffee" hidden></span><span id="haveNotes" hidden></span><span id="haveExcuse" hidden></span></div></div>
   </div>
   <div id="boss"><span id="bossName"></span><div><i id="bossBar"></i></div></div>
+  <div id="quiz" hidden><b>쪽지시험</b><div id="question"></div><span>맞는 말이면 왼쪽 O, 아니면 오른쪽 X</span></div>
   <div id="say" role="status"></div>
   <div id="pop"></div>
   <div id="ai">
@@ -108,6 +114,7 @@
     <div class="items"><div><b>커피</b>4초 무적 질주</div><div><b>족보</b>예측이 3번 보임</div><div><b>공결서</b>한 번 막아줌</div></div>
     <p class="small">컴퓨터: ← → 이동, ↑나 스페이스 점프<br>휴대폰: 옆으로 밀어 이동, 위로 밀어 점프</p>
     <button id="startButton" disabled>불러오는 중</button>
+    <button class="second" id="hardButton" hidden>대학원 가기 (더 빠름)</button>
     <p class="small" id="memory"></p>
     <button class="text" id="forgetButton" hidden>조교봇 기억 지우기</button>
   </div>
@@ -124,11 +131,13 @@
       <h2>조교봇이 본 너</h2>
       <div class="meter"><span>조교봇 적중률</span><div><i id="accBar"></i></div><span id="accText"></span></div>
       <div class="meter base"><span>막 찍었다면</span><div><i id="baseBar"></i></div><span id="baseText"></span></div>
+      <div id="curve"><svg id="curveSvg" viewBox="0 0 360 92" preserveAspectRatio="none" role="img"></svg><p id="curveText"></p></div>
       <p id="verdict"></p>
       <ul class="small" id="habits"></ul>
     </div>
     <p class="small" id="history"></p>
     <button id="againButton">재수강하기</button>
+    <div class="row"><button class="second" id="hardAgain" hidden>대학원 가기</button><button class="second" id="shareButton">결과 공유하기</button></div>
   </div>
 </section>
 
@@ -136,7 +145,7 @@
 <script src="brain.js"></script>
 <script>
 // 간판 글꼴을 먼저 받고 게임을 시작한다. 1.5초 안에 못 받으면 기본 글꼴로 시작한다
-const words = "종강과제마감레포트퀴즈실습전공책시험지족보커피결서주차개수정팀플작폭탄중간고사축잠발표기말도관학생회인문식당열람실시간배부자리맡지마세요조원구함장오픈교환모집동아출석확읽씹그날안돼요잠조사만할게요넵내일예정0123456789:+-AFDY ";
+const words = "가각간갈감갑값갔강같개거건것게겨결경계고골곳공과곽관교구그근글금기긴길까깐깔꼴꽃뀌뀐끄끌끔끝끼나낙난날남낮내냈너넘넣네넵년높놓누눈눌는늘다닥단닫달답당닿대더던덩데델도돌동돼됐되된두둔둥뒤드든들등딪따때떡떨떻또뛰뛴뜬라람랐래러럼레려력렸로록료률르른를름릇리린림링마막만많말맞맡매먼멀멈메멘며면몇모못무묶문물미밀바반받발밝밟밤방배버번변별볍보복볶본봇봐봤부분불붙브비빗빛빠빨뺀뻔사산살상새색샌생서석선성세센소속수순스습시식신실심쓴쓸씩씬씹아안않알았앞야양얗어억업없었에엔여연열옆예오온올옮와왔왼요용우운움워원위유윤율으은을음응의이인일읽임있잉잎자작잘잠잡장재저적전점접정제조족종좋주준줄줌중즈지직진질짐집짜짝짧째쪽쯤찍차착찰창책처첫체쳤초최축춘출춤춰췄측층치친칠카칸캠커컴켜퀴크큰타탄탈탑탔택터테템텨토통트틀티팀파판패퍼페평포폭폰표풀풍퓨프픈플피하학한할함합항해했행향험현혔화확환회횟효훨휩휴흉흐흔흩히힌힐힘0123456789:+-%!AFDKLMXORIO ";
 const go = () => { const s = document.createElement("script"); s.src = "game.js"; document.body.append(s); };
 Promise.race([document.fonts.load('40px "Black Han Sans"', words).catch(() => {}), new Promise(r => setTimeout(r, 1500))]).then(go);
 </script>
