@@ -576,8 +576,9 @@ function openLevel(){
 }
 const price=(k,v=visits)=>2+has(k)*10+v*5, cheap=()=>Object.keys(강화).filter(k=>has(k)<4).sort((a,b)=>has(a)-has(b))[0], shopMin=(v=visits+1)=>cheap()?price(cheap(),v):2+v*5;
 function openShop(again){
+  if(coin<shopMin(again?visits:visits+1))return;   // 살 수 없으면 아예 열지 않는다
   if(!again){visits++;tone(880,890,.1,'sine',0,.14);tone(1175,1180,.2,'sine',.12,.14)}
-  const ks=Object.keys(강화).filter(k=>has(k)<4),want=ks.filter(k=>Object.keys(own).some(w=>무기[w].짝===k)&&!has(k)),a=[one(ks.filter(k=>has(k)===has(cheap()))),...mixup(want).slice(0,1),...mixup(ks)].filter(Boolean).filter((k,i,q)=>q.indexOf(k)===i).slice(0,Math.random()<.75?3:2);
+  const ks=Object.keys(강화).filter(k=>has(k)<4&&price(k)<=coin),want=ks.filter(k=>Object.keys(own).some(w=>무기[w].짝===k)&&!has(k)),a=[one(ks.filter(k=>has(k)===has(cheap()))),...mixup(want).slice(0,1),...mixup(ks)].filter(Boolean).filter((k,i,q)=>q.indexOf(k)===i).slice(0,Math.random()<.75?3:2);
   const cs=a.map(k=>({k,name:강화[k].이름,tag:has(k)?`강화 ${has(k)} → ${has(k)+1}`:'새 강화',text:강화[k].말,cost:price(k),go(){coin-=this.cost;buff[k]=has(k)+1;if(k==='bar')hp=Math.min(maxHp(),hp+1);sHeal();happy=1.2;toast(강화[k].이름+' 장착! 지금은 '+rank())}}));
   for(const k of mixup(['nuk','ene','heart']))if(cs.length<3)cs.push(k==='heart'?{k,name:'학식',tag:'회복',text:'체력을 2칸 채운다',cost:2+visits*5,go(){coin-=this.cost;hp=Math.min(maxHp(),hp+2);sHeal()}}:{k,name:물건[k].이름,tag:'아이템',text:물건[k].말,cost:2+visits*5,go(){coin-=this.cost;item[k]=(item[k]||0)+1;sHeal()}});
   show('매점',`가진 코인 ${coin}개. 하나만 살 수 있어요`,mixup(cs),[['다시 뽑기 (3코인)',()=>{coin-=3;openShop(true);lockT=.1},coin-3<shopMin(visits)],['그냥 나가기',close]]);
@@ -687,7 +688,7 @@ function tick(dt){
   if(warnT>0&&(warnT-=dt)<=0)$('warn').hidden=true;if(tipT>0&&(tipT-=dt)<=0)$('tip').hidden=true;
 }
 function loop(now){const dt=clamp((now-pt)/1000||0,0,.04);pt=now;if(!(testing&&window.G.stop))tick(dt);draw();rain(dt);requestAnimationFrame(loop)}
-if(testing)window.G={stop:0,tick,start,use,finish,net,reset,get s(){return{mode,t,week:week(),hp,max:maxHp(),kills,lv,xp,coin,aplus,coffee,shield,inv,dashCd,ult,ultNeed,item,own,buff,foes,shots,marks,drops,boss,bomb,P,aimLog,W,H,last,freeze,rage}},move(m){botMove=m},set(f){f({hp:v=>hp=v,t:v=>{t=v;plan=plan.filter(p=>p[0]>=v);chats=chats.filter(q=>q>v)},coin:v=>coin=v,own:v=>own=v,buff:v=>buff=v,inv:v=>inv=v,xp:v=>xp=v,ult:v=>ult=v,coffee:v=>coffee=v,aplus:v=>aplus=v,shield:v=>shield=v})},ouch,take,openShop,openLevel,get laser(){return laser},due(){shopDue=1}};
+if(testing)window.G={stop:0,tick,start,use,finish,net,reset,get s(){return{mode,t,week:week(),hp,max:maxHp(),kills,lv,xp,coin,aplus,coffee,shield,inv,dashCd,ult,ultNeed,item,own,buff,foes,shots,marks,drops,boss,bomb,P,aimLog,W,H,last,freeze,rage}},move(m){botMove=m},set(f){f({hp:v=>hp=v,t:v=>{t=v;plan=plan.filter(p=>p[0]>=v);chats=chats.filter(q=>q>v)},coin:v=>coin=v,own:v=>own=v,buff:v=>buff=v,inv:v=>inv=v,xp:v=>xp=v,ult:v=>ult=v,coffee:v=>coffee=v,aplus:v=>aplus=v,visits:v=>visits=v,shield:v=>shield=v})},ouch,take,openShop,openLevel,get laser(){return laser},due(){shopDue=1}};
 sndUi();size();reset();const ro=new ResizeObserver(()=>{size();draw()});ro.observe($('stage'));
 document.fonts?.load('20px Jua','종강 과제 팀플 전공 A+').then(()=>{sprites={};paintBg()},()=>{});document.fonts?.load('40px "Nanum Pen Script"','고등학교 다시 나와').catch(()=>{});
 requestAnimationFrame(loop);
